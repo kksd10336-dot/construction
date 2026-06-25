@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ConcreteQ - 콘크리트 시험 의뢰</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+        concrete: { 50:'#f8f6f4',100:'#f0ece6',200:'#dfd6c9',300:'#ccbba5',400:'#b89c80',500:'#a88468',600:'#9b745c',700:'#81604d',800:'#6a5043',900:'#584339' }
+      }
+    }
+  }
+}
+</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap');
+* { font-family: 'Noto Sans KR', sans-serif; }
+body { overscroll-behavior: none; }
+.page { display: none; min-height: 100dvh; }
+.page.active { display: flex; flex-direction: column; }
+.status-badge { @apply px-2 py-0.5 rounded-full text-xs font-medium; }
+.card { @apply bg-white rounded-xl shadow-sm border border-gray-100 p-4; }
+.input-field { @apply w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition; }
+.input-label { @apply block text-sm font-medium text-gray-700 mb-1; }
+.btn-primary { @apply w-full py-3 bg-primary-600 text-white rounded-lg font-medium text-sm hover:bg-primary-700 active:bg-primary-800 transition; }
+.btn-outline { @apply w-full py-3 border-2 border-primary-600 text-primary-600 rounded-lg font-medium text-sm hover:bg-primary-50 transition; }
+.tab-btn { @apply px-4 py-2 text-sm font-medium rounded-full transition; }
+.tab-btn.active { @apply bg-primary-600 text-white; }
+.tab-btn:not(.active) { @apply bg-gray-100 text-gray-600; }
+.step-dot { @apply w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition; }
+.step-dot.done { @apply bg-primary-600 text-white; }
+.step-dot.current { @apply bg-primary-600 text-white ring-4 ring-primary-100; }
+.step-dot.pending { @apply bg-gray-200 text-gray-500; }
+.toast { @apply fixed top-4 left-1/2 -translate-x-1/2 px-4 py-3 rounded-lg shadow-lg text-sm font-medium z-50 transition-all duration-300; }
+.sig-canvas { border: 2px dashed #d1d5db; border-radius: 8px; background: #fafafa; touch-action: none; }
+.sig-canvas.signed { border-color: #3b82f6; border-style: solid; }
+input:invalid { border-color: #ef4444; }
+.nav-item { @apply flex flex-col items-center gap-1 text-xs; }
+.nav-item.active { @apply text-primary-600; }
+.nav-item:not(.active) { @apply text-gray-400; }
+.warning-banner { @apply p-3 rounded-lg text-sm flex items-start gap-2; }
+.warning-banner.warn { @apply bg-yellow-50 text-yellow-800 border border-yellow-200; }
+.warning-banner.error { @apply bg-red-50 text-red-800 border border-red-200; }
+</style>
+</head>
+<body class="bg-gray-50 max-w-lg mx-auto">
+
+<!-- ==================== 로그인 ==================== -->
+<div id="page-login" class="page active">
+  <div class="flex-1 flex flex-col justify-center px-6 py-8">
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-primary-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900">ConcreteQ</h1>
+      <p class="text-gray-500 mt-1">콘크리트 시험 의뢰 시스템</p>
+    </div>
+    <div class="space-y-4">
+      <div>
+        <label class="input-label">이메일</label>
+        <input id="login-email" type="email" class="input-field" placeholder="이메일을 입력하세요" value="field@test.com">
+      </div>
+      <div>
+        <label class="input-label">비밀번호</label>
+        <input id="login-password" type="password" class="input-field" placeholder="비밀번호를 입력하세요" value="field123">
+      </div>
+      <button onclick="doLogin()" class="btn-primary">로그인</button>
+      <div class="text-center">
+        <button onclick="showPage('page-signup')" class="text-sm text-primary-600 font-medium">계정이 없으신가요? 회원가입</button>
+      </div>
+      <div class="mt-4 p-3 bg-gray-50 rounded-lg text-xs text-gray-500">
+        <p class="font-medium mb-1">테스트 계정</p>
+        <p>현장담당: field@test.com / field123</p>
+        <p>시험원: tester@test.com / test123</p>
+        <p>관리자: admin@test.com / admin123</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 회원가입 ==================== -->
+<div id="page-signup" class="page">
+  <div class="flex items-center px-4 py-3 border-b bg-white">
+    <button onclick="showPage('page-login')" class="p-2 -ml-2">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <h2 class="text-lg font-semibold ml-2">회원가입</h2>
+  </div>
+  <div class="flex-1 px-6 py-6 space-y-4 overflow-y-auto">
+    <div><label class="input-label">이름 *</label><input id="signup-name" class="input-field" placeholder="이름"></div>
+    <div><label class="input-label">이메일 *</label><input id="signup-email" type="email" class="input-field" placeholder="이메일"></div>
+    <div><label class="input-label">전화번호</label><input id="signup-phone" class="input-field" placeholder="010-0000-0000"></div>
+    <div><label class="input-label">비밀번호 *</label><input id="signup-password" type="password" class="input-field" placeholder="8자 이상"></div>
+    <div><label class="input-label">업체코드</label><input id="signup-company" class="input-field" placeholder="업체코드 (예: TEST001)"></div>
+    <div>
+      <label class="input-label">역할</label>
+      <select id="signup-role" class="input-field">
+        <option value="field_worker">현장 담당자</option>
+        <option value="company_admin">고객사 관리자</option>
+        <option value="tester">시험원</option>
+        <option value="test_admin">시험원 관리자</option>
+      </select>
+    </div>
+    <button onclick="doSignup()" class="btn-primary">가입하기</button>
+  </div>
+</div>
+
+<!-- ==================== 홈 ==================== -->
+<div id="page-home" class="page">
+  <div class="bg-primary-600 text-white px-6 pt-6 pb-8 rounded-b-3xl">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <p class="text-primary-200 text-sm">안녕하세요</p>
+        <h2 id="home-username" class="text-xl font-bold">사용자</h2>
+      </div>
+      <button onclick="showPage('page-notifications')" class="relative p-2 bg-white/20 rounded-full">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span id="notif-badge" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 rounded-full text-xs flex items-center justify-center hidden">0</span>
+      </button>
+    </div>
+    <div class="grid grid-cols-4 gap-3" id="home-stats">
+      <div class="bg-white/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold" id="stat-draft">0</p><p class="text-xs text-primary-100">작성중</p></div>
+      <div class="bg-white/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold" id="stat-progress">0</p><p class="text-xs text-primary-100">진행중</p></div>
+      <div class="bg-white/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold" id="stat-completed">0</p><p class="text-xs text-primary-100">완료</p></div>
+      <div class="bg-white/20 rounded-xl p-3 text-center"><p class="text-2xl font-bold" id="stat-total">0</p><p class="text-xs text-primary-100">전체</p></div>
+    </div>
+  </div>
+  <div class="flex-1 px-6 py-4 space-y-4 overflow-y-auto pb-24">
+    <button onclick="startNewRequest()" class="w-full bg-white border-2 border-dashed border-primary-300 rounded-xl p-4 flex items-center gap-3 hover:bg-primary-50 transition">
+      <div class="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+        <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      </div>
+      <div class="text-left">
+        <p class="font-semibold text-gray-900">새 시험 의뢰</p>
+        <p class="text-xs text-gray-500">가이드에 따라 쉽게 작성하세요</p>
+      </div>
+    </button>
+
+    <div class="flex justify-between items-center">
+      <h3 class="font-semibold text-gray-900">최근 의뢰</h3>
+      <button onclick="showPage('page-list')" class="text-sm text-primary-600 font-medium">전체보기</button>
+    </div>
+    <div id="home-recent" class="space-y-3"></div>
+  </div>
+  <!-- 하단 네비게이션 -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-2 flex justify-around">
+    <button onclick="showPage('page-home')" class="nav-item active" data-nav="home">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>홈</span>
+    </button>
+    <button onclick="showPage('page-list')" class="nav-item" data-nav="list">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg><span>의뢰목록</span>
+    </button>
+    <button onclick="startNewRequest()" class="nav-item">
+      <div class="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center -mt-4 shadow-lg">
+        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      </div><span class="mt-1">의뢰작성</span>
+    </button>
+    <button onclick="showAdminOrProfile()" class="nav-item" data-nav="admin">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>관리</span>
+    </button>
+    <button onclick="showPage('page-profile')" class="nav-item" data-nav="profile">
+      <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>내정보</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ==================== 의뢰 목록 ==================== -->
+<div id="page-list" class="page">
+  <div class="bg-white px-6 py-4 border-b">
+    <h2 class="text-lg font-bold">시험 의뢰 목록</h2>
+    <div class="flex gap-2 mt-3 overflow-x-auto pb-1" id="list-tabs">
+      <button class="tab-btn active" onclick="filterList('all')">전체</button>
+      <button class="tab-btn" onclick="filterList('DRAFT')">작성중</button>
+      <button class="tab-btn" onclick="filterList('SUBMITTED')">접수</button>
+      <button class="tab-btn" onclick="filterList('REVIEWING')">검토중</button>
+      <button class="tab-btn" onclick="filterList('APPROVED')">승인</button>
+      <button class="tab-btn" onclick="filterList('TESTING')">시험중</button>
+      <button class="tab-btn" onclick="filterList('COMPLETED')">완료</button>
+      <button class="tab-btn" onclick="filterList('REPORT_ISSUED')">발행</button>
+    </div>
+  </div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto pb-24 space-y-3" id="request-list"></div>
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-2 flex justify-around">
+    <button onclick="showPage('page-home')" class="nav-item" data-nav="home"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>홈</span></button>
+    <button onclick="showPage('page-list')" class="nav-item active" data-nav="list"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg><span>의뢰목록</span></button>
+    <button onclick="startNewRequest()" class="nav-item"><div class="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center -mt-4 shadow-lg"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></div><span class="mt-1">의뢰작성</span></button>
+    <button onclick="showAdminOrProfile()" class="nav-item" data-nav="admin"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>관리</span></button>
+    <button onclick="showPage('page-profile')" class="nav-item" data-nav="profile"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>내정보</span></button>
+  </nav>
+</div>
+
+<!-- ==================== 의뢰 상세 ==================== -->
+<div id="page-detail" class="page">
+  <div class="flex items-center px-4 py-3 border-b bg-white">
+    <button onclick="showPage('page-list')" class="p-2 -ml-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h2 class="text-lg font-semibold ml-2">의뢰 상세</h2>
+    <span id="detail-status" class="ml-auto status-badge"></span>
+  </div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto pb-24 space-y-4" id="detail-content"></div>
+</div>
+
+<!-- ==================== 의뢰서 작성 ==================== -->
+<div id="page-create" class="page">
+  <div class="flex items-center px-4 py-3 border-b bg-white">
+    <button onclick="confirmLeaveCreate()" class="p-2 -ml-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h2 class="text-lg font-semibold ml-2">시험 의뢰서 작성</h2>
+    <button onclick="saveDraft()" class="ml-auto text-sm text-primary-600 font-medium">임시저장</button>
+  </div>
+  <!-- 스텝 인디케이터 -->
+  <div class="bg-white px-6 py-4 border-b">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2" id="step-indicators"></div>
+    </div>
+    <p id="step-title" class="text-sm text-gray-500 mt-2"></p>
+  </div>
+  <!-- 스텝 컨텐츠 -->
+  <div class="flex-1 overflow-y-auto px-6 py-4 pb-32" id="step-content"></div>
+  <!-- 하단 버튼 -->
+  <div class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-4 flex gap-3">
+    <button id="btn-prev" onclick="prevStep()" class="flex-1 btn-outline hidden">이전</button>
+    <button id="btn-next" onclick="nextStep()" class="flex-1 btn-primary">다음</button>
+  </div>
+</div>
+
+<!-- ==================== 시험원 검토 ==================== -->
+<div id="page-review" class="page">
+  <div class="flex items-center px-4 py-3 border-b bg-white">
+    <button onclick="showPage('page-detail');viewRequestDetail(currentDetailId)" class="p-2 -ml-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h2 class="text-lg font-semibold ml-2">의뢰서 검토</h2>
+  </div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto pb-32 space-y-4" id="review-content"></div>
+  <div class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-4 flex gap-3">
+    <button onclick="doReview('revision_request')" class="flex-1 py-3 bg-yellow-500 text-white rounded-lg font-medium text-sm">보완요청</button>
+    <button onclick="doReview('approve')" class="flex-1 btn-primary">승인</button>
+  </div>
+</div>
+
+<!-- ==================== 시험 결과 입력 ==================== -->
+<div id="page-results" class="page">
+  <div class="flex items-center px-4 py-3 border-b bg-white">
+    <button onclick="showPage('page-detail');viewRequestDetail(currentDetailId)" class="p-2 -ml-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h2 class="text-lg font-semibold ml-2">시험 결과 입력</h2>
+  </div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto pb-32 space-y-4" id="results-content"></div>
+  <div class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-4">
+    <button onclick="submitResults()" class="btn-primary">결과 저장</button>
+  </div>
+</div>
+
+<!-- ==================== 관리자 대시보드 ==================== -->
+<div id="page-admin" class="page">
+  <div class="bg-white px-6 py-4 border-b"><h2 class="text-lg font-bold">관리자 대시보드</h2></div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto pb-24 space-y-4" id="admin-content"></div>
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-2 flex justify-around">
+    <button onclick="showPage('page-home')" class="nav-item"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>홈</span></button>
+    <button onclick="showPage('page-list')" class="nav-item"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg><span>의뢰목록</span></button>
+    <button onclick="startNewRequest()" class="nav-item"><div class="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center -mt-4 shadow-lg"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></div><span class="mt-1">의뢰작성</span></button>
+    <button onclick="showPage('page-admin')" class="nav-item active"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>관리</span></button>
+    <button onclick="showPage('page-profile')" class="nav-item"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>내정보</span></button>
+  </nav>
+</div>
+
+<!-- ==================== 알림 ==================== -->
+<div id="page-notifications" class="page">
+  <div class="flex items-center px-4 py-3 border-b bg-white">
+    <button onclick="showPage('page-home')" class="p-2 -ml-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg></button>
+    <h2 class="text-lg font-semibold ml-2">알림</h2>
+  </div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto space-y-3" id="notif-list"></div>
+</div>
+
+<!-- ==================== 내 정보 ==================== -->
+<div id="page-profile" class="page">
+  <div class="bg-white px-6 py-4 border-b"><h2 class="text-lg font-bold">내 정보</h2></div>
+  <div class="flex-1 px-6 py-4 overflow-y-auto pb-24 space-y-4" id="profile-content"></div>
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 max-w-lg w-full bg-white border-t px-6 py-2 flex justify-around">
+    <button onclick="showPage('page-home')" class="nav-item"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>홈</span></button>
+    <button onclick="showPage('page-list')" class="nav-item"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg><span>의뢰목록</span></button>
+    <button onclick="startNewRequest()" class="nav-item"><div class="w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center -mt-4 shadow-lg"><svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg></div><span class="mt-1">의뢰작성</span></button>
+    <button onclick="showAdminOrProfile()" class="nav-item"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg><span>관리</span></button>
+    <button onclick="showPage('page-profile')" class="nav-item active"><svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>내정보</span></button>
+  </nav>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast bg-gray-800 text-white opacity-0 pointer-events-none -translate-y-2">메시지</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  데이터 저장소 (LocalStorage)
+// ═══════════════════════════════════════════
+const DB = {
+  get(key) { try { return JSON.parse(localStorage.getItem('cq_' + key) || 'null'); } catch { return null; } },
+  set(key, val) { localStorage.setItem('cq_' + key, JSON.stringify(val)); },
+  init() {
+    if (!this.get('users')) {
+      this.set('users', [
+        { id:1, email:'admin@test.com', name:'관리자', phone:'010-1234-5678', password:'admin123', role:'sys_admin', company_id:1, is_active:true },
+        { id:2, email:'tester@test.com', name:'시험원김', phone:'010-2345-6789', password:'test123', role:'tester', company_id:1, is_active:true },
+        { id:3, email:'field@test.com', name:'현장박', phone:'010-3456-7890', password:'field123', role:'field_worker', company_id:1, is_active:true },
+      ]);
+      this.set('companies', [{ id:1, name:'테스트건설(주)', code:'TEST001', address:'서울특별시 강남구 테헤란로 123' }]);
+      this.set('requests', []);
+      this.set('notifications', []);
+      this.set('nextReqId', 1);
+      this.set('testItems', [
+        { id:1, name:'슬럼프 시험', ks:'KS F 2402', desc:'굳지 않은 콘크리트의 반죽질기 측정', cat:'basic', price:15000 },
+        { id:2, name:'공기량 시험', ks:'KS F 2421', desc:'굳지 않은 콘크리트의 공기량 측정', cat:'basic', price:15000 },
+        { id:3, name:'압축강도 시험', ks:'KS F 2405', desc:'경화 콘크리트의 압축강도 측정', cat:'basic', price:30000 },
+        { id:4, name:'염화물 함유량 시험', ks:'KS F 2713', desc:'콘크리트 중 염화물 이온 농도', cat:'conditional', price:25000 },
+        { id:5, name:'콘크리트 온도 측정', ks:'KS F 2584', desc:'타설 시 콘크리트 온도 측정', cat:'conditional', price:10000 },
+        { id:6, name:'단위수량 시험', ks:'KS F 2461', desc:'굳지 않은 콘크리트의 단위수량', cat:'optional', price:35000 },
+        { id:7, name:'휨강도 시험', ks:'KS F 2408', desc:'콘크리트의 휨강도', cat:'conditional', price:35000 },
+        { id:8, name:'쪼갬인장강도 시험', ks:'KS F 2423', desc:'콘크리트의 쪼갬인장강도', cat:'optional', price:30000 },
+        { id:9, name:'블리딩 시험', ks:'KS F 2414', desc:'블리딩량 및 블리딩율', cat:'optional', price:20000 },
+        { id:10, name:'동결융해 저항성 시험', ks:'KS F 2456', desc:'콘크리트의 동결융해 저항성', cat:'conditional', price:50000 },
+        { id:11, name:'투수 시험', ks:'KS F 2461', desc:'콘크리트 투수계수', cat:'conditional', price:40000 },
+        { id:12, name:'수축 시험', ks:'KS F 2424', desc:'건조수축률', cat:'optional', price:35000 },
+      ]);
+    }
+  }
+};
+DB.init();
+
+// ═══════════════════════════════════════════
+//  전역 상태
+// ═══════════════════════════════════════════
+let currentUser = null;
+let currentStep = 0;
+let formData = {};
+let recommendedItems = [];
+let currentDetailId = null;
+let currentFilter = 'all';
+
+const STATUS_MAP = {
+  DRAFT: { label:'작성중', color:'bg-gray-100 text-gray-700' },
+  SUBMITTED: { label:'접수완료', color:'bg-blue-100 text-blue-700' },
+  REVIEWING: { label:'검토중', color:'bg-yellow-100 text-yellow-700' },
+  REVISION_REQUESTED: { label:'보완요청', color:'bg-orange-100 text-orange-700' },
+  APPROVED: { label:'승인완료', color:'bg-green-100 text-green-700' },
+  SAMPLE_RECEIVED: { label:'시료접수', color:'bg-teal-100 text-teal-700' },
+  TESTING: { label:'시험중', color:'bg-purple-100 text-purple-700' },
+  ON_HOLD: { label:'보류', color:'bg-red-100 text-red-700' },
+  COMPLETED: { label:'시험완료', color:'bg-emerald-100 text-emerald-700' },
+  REPORT_ISSUED: { label:'성적서발행', color:'bg-indigo-100 text-indigo-700' },
+  CANCELLED: { label:'취소', color:'bg-gray-100 text-gray-500' },
+};
+
+const OPTIONS = {
+  concrete_type: ['일반 콘크리트','고강도 콘크리트','경량 콘크리트','수중 콘크리트','매스 콘크리트','숏크리트','포장 콘크리트','프리스트레스트 콘크리트','자기충전 콘크리트(SCC)','기타'],
+  pour_location: ['기초','기둥','보','슬래브','벽체','옹벽','계단','매트기초','파일(말뚝)','도로/포장','터널라이닝','교각','교대','상판','기타'],
+  design_strength: [18,21,24,27,30,35,40,45,50,55,60,70,80],
+  slump: [80,100,120,150,180,210],
+  slump_flow: [500,550,600,650,700],
+  max_aggregate: [13,20,25,40],
+  report_purpose: ['품질관리용','감리제출용','인허가용','준공서류용','민원제출용','기타'],
+  environment: ['일반','동결융해','해수·염분','화학물질','수밀성 요구'],
+  durability: ['일반(100년)','장기(200년)','모름'],
+};
+
+// ═══════════════════════════════════════════
+//  유틸리티
+// ═══════════════════════════════════════════
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type==='error'?'bg-red-500':'bg-gray-800'} text-white opacity-100 translate-y-0`;
+  setTimeout(() => { t.className = 'toast bg-gray-800 text-white opacity-0 pointer-events-none -translate-y-2'; }, 2500);
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+  if (id === 'page-home') renderHome();
+  if (id === 'page-list') renderList();
+  if (id === 'page-admin') renderAdmin();
+  if (id === 'page-profile') renderProfile();
+  if (id === 'page-notifications') renderNotifications();
+}
+
+function showAdminOrProfile() {
+  if (currentUser && ['sys_admin','test_admin','tester'].includes(currentUser.role)) {
+    showPage('page-admin');
+  } else {
+    showPage('page-profile');
+  }
+}
+
+function formatDate(d) { return d ? new Date(d).toLocaleDateString('ko-KR') : '-'; }
+function today() { return new Date().toISOString().split('T')[0]; }
+function genId() { const id = DB.get('nextReqId') || 1; DB.set('nextReqId', id+1); return id; }
+
+// ═══════════════════════════════════════════
+//  인증
+// ═══════════════════════════════════════════
+function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pw = document.getElementById('login-password').value;
+  const users = DB.get('users');
+  const user = users.find(u => u.email === email && u.password === pw);
+  if (!user) return showToast('이메일 또는 비밀번호가 잘못되었습니다', 'error');
+  currentUser = user;
+  DB.set('currentUser', user);
+  showPage('page-home');
+  showToast(`${user.name}님 환영합니다`);
+}
+
+function doSignup() {
+  const name = document.getElementById('signup-name').value;
+  const email = document.getElementById('signup-email').value;
+  const pw = document.getElementById('signup-password').value;
+  if (!name || !email || !pw) return showToast('필수 항목을 입력하세요', 'error');
+  if (pw.length < 6) return showToast('비밀번호는 6자 이상이어야 합니다', 'error');
+  const users = DB.get('users');
+  if (users.find(u => u.email === email)) return showToast('이미 등록된 이메일입니다', 'error');
+  const compCode = document.getElementById('signup-company').value;
+  const companies = DB.get('companies');
+  let cid = null;
+  if (compCode) {
+    const c = companies.find(c => c.code === compCode);
+    if (!c) return showToast('유효하지 않은 업체코드입니다', 'error');
+    cid = c.id;
+  }
+  const newUser = { id: users.length+1, email, name, phone: document.getElementById('signup-phone').value, password: pw, role: document.getElementById('signup-role').value, company_id: cid, is_active: true };
+  users.push(newUser);
+  DB.set('users', users);
+  currentUser = newUser;
+  DB.set('currentUser', newUser);
+  showPage('page-home');
+  showToast('회원가입이 완료되었습니다');
+}
+
+function doLogout() {
+  currentUser = null;
+  DB.set('currentUser', null);
+  showPage('page-login');
+  showToast('로그아웃되었습니다');
+}
+
+// ═══════════════════════════════════════════
+//  홈 렌더링
+// ═══════════════════════════════════════════
+function renderHome() {
+  if (!currentUser) return;
+  document.getElementById('home-username').textContent = currentUser.name + '님';
+  const requests = getMyRequests();
+  const draft = requests.filter(r => r.status === 'DRAFT').length;
+  const progress = requests.filter(r => ['SUBMITTED','REVIEWING','APPROVED','SAMPLE_RECEIVED','TESTING'].includes(r.status)).length;
+  const completed = requests.filter(r => ['COMPLETED','REPORT_ISSUED'].includes(r.status)).length;
+  document.getElementById('stat-draft').textContent = draft;
+  document.getElementById('stat-progress').textContent = progress;
+  document.getElementById('stat-completed').textContent = completed;
+  document.getElementById('stat-total').textContent = requests.length;
+
+  const recent = requests.slice(0, 5);
+  document.getElementById('home-recent').innerHTML = recent.length ? recent.map(r => requestCard(r)).join('') : '<p class="text-center text-gray-400 py-8">아직 의뢰 내역이 없습니다</p>';
+
+  // 알림 배지
+  const notifs = DB.get('notifications') || [];
+  const unread = notifs.filter(n => n.userId === currentUser.id && !n.read).length;
+  const badge = document.getElementById('notif-badge');
+  if (unread > 0) { badge.textContent = unread; badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); }
+}
+
+function getMyRequests() {
+  const all = DB.get('requests') || [];
+  if (['sys_admin','test_admin','tester'].includes(currentUser.role)) return all.sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+  return all.filter(r => r.requester_id === currentUser.id).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
+}
+
+function requestCard(r) {
+  const s = STATUS_MAP[r.status] || { label: r.status, color: 'bg-gray-100' };
+  return `<div class="card cursor-pointer hover:shadow-md transition" onclick="viewRequestDetail(${r.id})">
+    <div class="flex justify-between items-start mb-2">
+      <p class="font-semibold text-gray-900 text-sm">${r.project_name || '미입력'}</p>
+      <span class="status-badge ${s.color}">${s.label}</span>
+    </div>
+    <p class="text-xs text-gray-500">${r.sample_name || '-'} · ${r.concrete_type || '-'}</p>
+    <p class="text-xs text-gray-400 mt-1">${formatDate(r.created_at)} · #${r.id}</p>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  의뢰 목록
+// ═══════════════════════════════════════════
+function renderList() {
+  filterList(currentFilter);
+}
+
+function filterList(status) {
+  currentFilter = status;
+  document.querySelectorAll('#list-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+  event?.target?.classList?.add('active');
+  const all = getMyRequests();
+  const filtered = status === 'all' ? all : all.filter(r => r.status === status);
+  document.getElementById('request-list').innerHTML = filtered.length ? filtered.map(r => requestCard(r)).join('') : '<p class="text-center text-gray-400 py-12">해당 상태의 의뢰가 없습니다</p>';
+}
+
+// ═══════════════════════════════════════════
+//  의뢰 상세
+// ═══════════════════════════════════════════
+function viewRequestDetail(id) {
+  currentDetailId = id;
+  const all = DB.get('requests') || [];
+  const r = all.find(x => x.id === id);
+  if (!r) return;
+
+  const s = STATUS_MAP[r.status];
+  document.getElementById('detail-status').className = `status-badge ${s.color}`;
+  document.getElementById('detail-status').textContent = s.label;
+
+  let html = `
+    <div class="card"><h3 class="font-semibold mb-3">📋 기본 정보</h3>
+      <div class="grid grid-cols-2 gap-2 text-sm">
+        <div><span class="text-gray-500">공사명</span><p class="font-medium">${r.project_name||'-'}</p></div>
+        <div><span class="text-gray-500">의뢰업체</span><p class="font-medium">${r.company_name||'-'}</p></div>
+        <div><span class="text-gray-500">시료명</span><p class="font-medium">${r.sample_name||'-'}</p></div>
+        <div><span class="text-gray-500">시료채취일</span><p class="font-medium">${r.sample_date||'-'}</p></div>
+        <div><span class="text-gray-500">콘크리트 종류</span><p class="font-medium">${r.concrete_type||'-'}</p></div>
+        <div><span class="text-gray-500">설계기준강도</span><p class="font-medium">${r.design_strength ? r.design_strength+'MPa' : '-'}</p></div>
+        <div><span class="text-gray-500">슬럼프</span><p class="font-medium">${r.slump ? r.slump+'mm' : '-'}</p></div>
+        <div><span class="text-gray-500">타설 부위</span><p class="font-medium">${r.pour_location||'-'}</p></div>
+        <div><span class="text-gray-500">예상 타설량</span><p class="font-medium">${r.expected_volume ? r.expected_volume+'m³' : '-'}</p></div>
+        <div><span class="text-gray-500">성적서 용도</span><p class="font-medium">${r.report_purpose||'-'}</p></div>
+      </div>
+    </div>`;
+
+  // 시험항목
+  if (r.test_items?.length) {
+    const items = DB.get('testItems');
+    let totalCost = 0;
+    html += `<div class="card"><h3 class="font-semibold mb-3">🧪 시험 항목</h3><div class="space-y-2">`;
+    for (const ti of r.test_items) {
+      const master = items.find(m => m.id === ti.test_item_id);
+      const cost = (master?.price||0) * ti.quantity;
+      totalCost += cost;
+      html += `<div class="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+        <div><p class="text-sm font-medium">${master?.name||'?'}</p><p class="text-xs text-gray-400">${master?.ks||''}</p></div>
+        <div class="text-right"><p class="text-sm font-medium">${ti.quantity}회</p><p class="text-xs text-gray-400">${cost.toLocaleString()}원</p></div>
+      </div>`;
+    }
+    html += `</div><div class="mt-3 pt-3 border-t flex justify-between"><span class="font-medium">예상 비용</span><span class="font-bold text-primary-600">${totalCost.toLocaleString()}원</span></div></div>`;
+  }
+
+  // 시험 결과
+  if (r.results?.length) {
+    html += `<div class="card"><h3 class="font-semibold mb-3">📊 시험 결과</h3><div class="space-y-2">`;
+    for (const res of r.results) {
+      html += `<div class="flex justify-between items-center py-2 border-b border-gray-50 last:border-0">
+        <div><p class="text-sm font-medium">${res.item_name}</p><p class="text-xs text-gray-400">${res.curing_days ? '재령 '+res.curing_days+'일' : ''}</p></div>
+        <div class="text-right"><p class="text-sm font-medium">${res.result_value} ${res.result_unit}</p>
+        <span class="text-xs ${res.judgement==='pass'?'text-green-600':'text-red-600'}">${res.judgement==='pass'?'적합':'부적합'}</span></div>
+      </div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  // 상태 이력
+  if (r.history?.length) {
+    html += `<div class="card"><h3 class="font-semibold mb-3">📜 상태 이력</h3><div class="space-y-3">`;
+    for (const h of r.history) {
+      const hs = STATUS_MAP[h.to_status] || { label: h.to_status, color: '' };
+      html += `<div class="flex gap-3"><div class="w-2 h-2 rounded-full bg-primary-400 mt-2 flex-shrink-0"></div><div>
+        <p class="text-sm"><span class="font-medium">${hs.label}</span> <span class="text-gray-400 text-xs">${formatDate(h.created_at)}</span></p>
+        ${h.comment ? `<p class="text-xs text-gray-500 mt-0.5">${h.comment}</p>` : ''}
+      </div></div>`;
+    }
+    html += `</div></div>`;
+  }
+
+  // 서명
+  if (r.applicant_signature) {
+    html += `<div class="card"><h3 class="font-semibold mb-3">✍️ 서명</h3>
+      <div class="grid grid-cols-2 gap-4">
+        <div><p class="text-xs text-gray-500 mb-1">신청인 서명</p><img src="${r.applicant_signature}" class="h-16 border rounded"></div>
+        ${r.sample_collector_signature ? `<div><p class="text-xs text-gray-500 mb-1">시료채취자 서명</p><img src="${r.sample_collector_signature}" class="h-16 border rounded"></div>` : ''}
+      </div>
+    </div>`;
+  }
+
+  // 액션 버튼
+  html += '<div class="space-y-2 mt-2">';
+  if (['SUBMITTED','REVIEWING'].includes(r.status) && ['tester','test_admin','sys_admin'].includes(currentUser.role)) {
+    html += `<button onclick="showReview(${r.id})" class="btn-primary">검토하기</button>`;
+  }
+  if (['APPROVED','SAMPLE_RECEIVED','TESTING'].includes(r.status) && ['tester','test_admin'].includes(currentUser.role)) {
+    html += `<button onclick="showResultsInput(${r.id})" class="btn-primary">시험 결과 입력</button>`;
+  }
+  if (r.status === 'COMPLETED' && ['tester','test_admin'].includes(currentUser.role)) {
+    html += `<button onclick="issueReport(${r.id})" class="btn-primary">성적서 발행</button>`;
+  }
+  if (r.status === 'REVISION_REQUESTED' && r.requester_id === currentUser.id) {
+    html += `<button onclick="editRequest(${r.id})" class="btn-primary">수정 후 재제출</button>`;
+  }
+  if (!['REPORT_ISSUED','CANCELLED','COMPLETED'].includes(r.status) && r.requester_id === currentUser.id) {
+    html += `<button onclick="cancelRequest(${r.id})" class="py-3 w-full text-red-500 text-sm font-medium">의뢰 취소</button>`;
+  }
+  html += '</div>';
+
+  document.getElementById('detail-content').innerHTML = html;
+  showPage('page-detail');
+}
+
+// ═══════════════════════════════════════════
+//  의뢰서 작성 (4단계)
+// ═══════════════════════════════════════════
+const STEPS = [
+  { title: '기본정보 입력', subtitle: '의뢰자·공사·시료·콘크리트 사양 정보' },
+  { title: '가이드 질문', subtitle: '시험 관련 질문에 답하면 항목을 추천합니다' },
+  { title: '추천 결과 확인', subtitle: '시험항목과 수량을 확인·수정하세요' },
+  { title: '최종 확인 및 서명', subtitle: '내용을 확인하고 서명 후 제출하세요' },
+];
+
+function startNewRequest() {
+  currentStep = 0;
+  formData = {
+    company_name: currentUser.company_id ? DB.get('companies').find(c => c.id === currentUser.company_id)?.name : '',
+    applicant_name: currentUser.name,
+    applicant_phone: currentUser.phone || '',
+    invoice_email: currentUser.email,
+  };
+  recommendedItems = [];
+  showPage('page-create');
+  renderStep();
+}
+
+function renderStep() {
+  // 스텝 인디케이터
+  let dots = '';
+  for (let i = 0; i < 4; i++) {
+    const cls = i < currentStep ? 'done' : i === currentStep ? 'current' : 'pending';
+    dots += `<div class="step-dot ${cls}">${i < currentStep ? '✓' : i+1}</div>`;
+    if (i < 3) dots += '<div class="w-8 h-0.5 ' + (i < currentStep ? 'bg-primary-600' : 'bg-gray-200') + '"></div>';
+  }
+  document.getElementById('step-indicators').innerHTML = dots;
+  document.getElementById('step-title').textContent = STEPS[currentStep].subtitle;
+
+  document.getElementById('btn-prev').classList.toggle('hidden', currentStep === 0);
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = currentStep === 3 ? '제출하기' : '다음';
+  nextBtn.className = currentStep === 3 ? 'flex-1 py-3 bg-green-600 text-white rounded-lg font-medium text-sm hover:bg-green-700 transition' : 'flex-1 btn-primary';
+
+  const container = document.getElementById('step-content');
+
+  if (currentStep === 0) renderStep1(container);
+  else if (currentStep === 1) renderStep2(container);
+  else if (currentStep === 2) renderStep3(container);
+  else if (currentStep === 3) renderStep4(container);
+}
+
+function renderStep1(el) {
+  const fd = formData;
+  el.innerHTML = `
+    <div class="space-y-4">
+      <h3 class="font-semibold text-gray-900">👤 의뢰자 정보</h3>
+      <div><label class="input-label">의뢰업체명</label><input class="input-field bg-gray-50" value="${fd.company_name||''}" readonly></div>
+      <div><label class="input-label">신청인</label><input class="input-field bg-gray-50" value="${fd.applicant_name||''}" readonly></div>
+      <div><label class="input-label">연락번호 *</label><input id="f-phone" class="input-field" value="${fd.applicant_phone||''}" placeholder="010-0000-0000"></div>
+      <div><label class="input-label">계산서 이메일 *</label><input id="f-email" type="email" class="input-field" value="${fd.invoice_email||''}" placeholder="email@company.com"></div>
+      <div><label class="input-label">성적서 용도 *</label>
+        <select id="f-purpose" class="input-field">${OPTIONS.report_purpose.map(o => `<option ${fd.report_purpose===o?'selected':''}>${o}</option>`).join('')}</select>
+      </div>
+
+      <h3 class="font-semibold text-gray-900 mt-6">🏗️ 공사 정보</h3>
+      <div><label class="input-label">공사명 *</label><input id="f-project" class="input-field" value="${fd.project_name||''}" placeholder="예: OO아파트 신축공사"></div>
+      <div><label class="input-label">발주자</label><input id="f-owner" class="input-field" value="${fd.owner||''}" placeholder="발주처/발주기관명"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="input-label">착공일</label><input id="f-start" type="date" class="input-field" value="${fd.start_date||''}"></div>
+        <div><label class="input-label">준공일</label><input id="f-end" type="date" class="input-field" value="${fd.end_date||''}"></div>
+      </div>
+      <div><label class="input-label">타설 부위 *</label>
+        <select id="f-pour" class="input-field"><option value="">선택하세요</option>${OPTIONS.pour_location.map(o => `<option ${fd.pour_location===o?'selected':''}>${o}</option>`).join('')}</select>
+      </div>
+
+      <h3 class="font-semibold text-gray-900 mt-6">🧪 시료 정보</h3>
+      <div><label class="input-label">시료명 *</label><input id="f-sample" class="input-field" value="${fd.sample_name||''}" placeholder="예: 레미콘 25-24-150"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="input-label">시료량 *</label><input id="f-sampleqty" class="input-field" value="${fd.sample_quantity||''}" placeholder="예: 3조"></div>
+        <div><label class="input-label">시료채취일 *</label><input id="f-sampledate" type="date" class="input-field" value="${fd.sample_date||today()}"></div>
+      </div>
+      <div><label class="input-label">시료채취장소 *</label><input id="f-sampleloc" class="input-field" value="${fd.sample_location||''}" placeholder="채취 위치"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="input-label">채취자 소속 *</label><input id="f-collorg" class="input-field" value="${fd.sample_collector_org||fd.company_name||''}" placeholder="소속"></div>
+        <div><label class="input-label">채취자 성명 *</label><input id="f-collname" class="input-field" value="${fd.sample_collector_name||fd.applicant_name||''}" placeholder="성명"></div>
+      </div>
+      <div><label class="input-label">입회자(참관자) 성명</label><input id="f-witness" class="input-field" value="${fd.sample_witness_name||''}" placeholder="감리/참관자 이름 (선택)"></div>
+
+      <h3 class="font-semibold text-gray-900 mt-6">🏭 콘크리트 사양</h3>
+      <div><label class="input-label">콘크리트 종류 *</label>
+        <select id="f-ctype" class="input-field" onchange="onConcreteTypeChange()"><option value="">선택하세요</option>${OPTIONS.concrete_type.map(o => `<option ${fd.concrete_type===o?'selected':''}>${o}</option>`).join('')}</select>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="input-label">설계기준강도 *</label>
+          <select id="f-strength" class="input-field"><option value="">선택</option>${OPTIONS.design_strength.map(o => `<option value="${o}" ${fd.design_strength==o?'selected':''}>${o} MPa</option>`).join('')}</select>
+        </div>
+        <div id="slump-container"><label class="input-label">슬럼프 *</label>
+          <select id="f-slump" class="input-field"><option value="">선택</option>${OPTIONS.slump.map(o => `<option value="${o}" ${fd.slump==o?'selected':''}>${o} mm</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="input-label">굵은골재 최대치수 *</label>
+          <select id="f-agg" class="input-field"><option value="">선택</option>${OPTIONS.max_aggregate.map(o => `<option value="${o}" ${fd.max_aggregate==o?'selected':''}>${o} mm</option>`).join('')}</select>
+        </div>
+        <div><label class="input-label">예상 타설량 (m³)</label><input id="f-volume" type="number" step="0.1" class="input-field" value="${fd.expected_volume||''}" placeholder="m³"></div>
+      </div>
+      <div><label class="input-label">레미콘 공장명</label><input id="f-rmc" class="input-field" value="${fd.rmc_factory||''}" placeholder="(선택)"></div>
+      <div><label class="input-label">기타 요구사항</label><textarea id="f-etc" class="input-field" rows="2" placeholder="추가 요청사항 (선택)">${fd.other_requirements||''}</textarea></div>
+      <div id="step1-warnings"></div>
+    </div>`;
+}
+
+function onConcreteTypeChange() {
+  const ct = document.getElementById('f-ctype').value;
+  const container = document.getElementById('slump-container');
+  if (ct === '자기충전 콘크리트(SCC)') {
+    container.innerHTML = `<label class="input-label">슬럼프 플로우 *</label>
+      <select id="f-slump" class="input-field"><option value="">선택</option>${OPTIONS.slump_flow.map(o => `<option value="${o}">${o} mm</option>`).join('')}</select>`;
+  } else {
+    container.innerHTML = `<label class="input-label">슬럼프 *</label>
+      <select id="f-slump" class="input-field"><option value="">선택</option>${OPTIONS.slump.map(o => `<option value="${o}">${o} mm</option>`).join('')}</select>`;
+  }
+}
+
+function collectStep1() {
+  formData.applicant_phone = document.getElementById('f-phone').value;
+  formData.invoice_email = document.getElementById('f-email').value;
+  formData.report_purpose = document.getElementById('f-purpose').value;
+  formData.project_name = document.getElementById('f-project').value;
+  formData.owner = document.getElementById('f-owner').value;
+  formData.start_date = document.getElementById('f-start').value;
+  formData.end_date = document.getElementById('f-end').value;
+  formData.pour_location = document.getElementById('f-pour').value;
+  formData.sample_name = document.getElementById('f-sample').value;
+  formData.sample_quantity = document.getElementById('f-sampleqty').value;
+  formData.sample_date = document.getElementById('f-sampledate').value;
+  formData.sample_location = document.getElementById('f-sampleloc').value;
+  formData.sample_collector_org = document.getElementById('f-collorg').value;
+  formData.sample_collector_name = document.getElementById('f-collname').value;
+  formData.sample_witness_name = document.getElementById('f-witness').value;
+  formData.concrete_type = document.getElementById('f-ctype').value;
+  formData.design_strength = Number(document.getElementById('f-strength').value) || null;
+  formData.slump = Number(document.getElementById('f-slump').value) || null;
+  formData.max_aggregate = Number(document.getElementById('f-agg').value) || null;
+  formData.expected_volume = Number(document.getElementById('f-volume').value) || null;
+  formData.rmc_factory = document.getElementById('f-rmc').value;
+  formData.other_requirements = document.getElementById('f-etc').value;
+}
+
+function validateStep1() {
+  collectStep1();
+  const required = ['project_name','pour_location','sample_name','sample_quantity','sample_date','sample_location','sample_collector_org','sample_collector_name','concrete_type','design_strength','slump','max_aggregate'];
+  for (const f of required) {
+    if (!formData[f]) { showToast('필수 항목을 모두 입력하세요', 'error'); return false; }
+  }
+  // 논리적 검증
+  const warnings = [];
+  if (formData.design_strength >= 40 && formData.slump <= 100) {
+    warnings.push('⚠️ 고강도 콘크리트(40MPa 이상)의 일반적 슬럼프는 150mm 이상입니다.');
+  }
+  if (formData.concrete_type === '자기충전 콘크리트(SCC)' && formData.slump < 500) {
+    showToast('자기충전 콘크리트는 슬럼프 플로우 값을 입력해주세요', 'error'); return false;
+  }
+  const wEl = document.getElementById('step1-warnings');
+  if (wEl) wEl.innerHTML = warnings.map(w => `<div class="warning-banner warn mt-2">⚠️ ${w}</div>`).join('');
+  return true;
+}
+
+function renderStep2(el) {
+  // 자동 판단 값 세팅
+  const isHighStrength = formData.design_strength >= 40;
+  const sampleMonth = formData.sample_date ? new Date(formData.sample_date).getMonth() + 1 : new Date().getMonth() + 1;
+  const autoHotCold = (sampleMonth >= 11 || sampleMonth <= 3) ? '한중' : (sampleMonth >= 6 && sampleMonth <= 8) ? '서중' : '해당없음';
+  const showMass = ['매트기초','기초','옹벽'].includes(formData.pour_location);
+
+  el.innerHTML = `
+    <div class="space-y-5">
+      <div class="card">
+        <p class="text-sm font-medium mb-2">Q1. 이 시험의 목적은?</p>
+        <div class="flex gap-3">
+          <label class="flex-1 p-3 border rounded-lg cursor-pointer has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500">
+            <input type="radio" name="q-purpose" value="품질시험" ${formData.test_purpose!=='감리 입회시험'?'checked':''} class="mr-2">품질시험
+          </label>
+          <label class="flex-1 p-3 border rounded-lg cursor-pointer has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500">
+            <input type="radio" name="q-purpose" value="감리 입회시험" ${formData.test_purpose==='감리 입회시험'?'checked':''} class="mr-2">감리 입회시험
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="text-sm font-medium mb-2">Q2. 해당 공사에 적용되는 시방서는?</p>
+        <div class="grid grid-cols-2 gap-2">
+          ${['표준시방서','전문시방서','특별시방서','모름'].map(o => `<label class="p-3 border rounded-lg cursor-pointer has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500 text-sm">
+            <input type="radio" name="q-spec" value="${o}" ${formData.spec===o?'checked':''} class="mr-1">${o}
+          </label>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="text-sm font-medium mb-2">Q3. 콘크리트가 노출되는 환경 조건은? (복수 선택 가능)</p>
+        <div class="space-y-2">
+          ${OPTIONS.environment.map(o => `<label class="flex items-center p-3 border rounded-lg cursor-pointer has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500">
+            <input type="checkbox" name="q-env" value="${o}" ${(formData.environment||[]).includes(o)?'checked':''} class="mr-2">${o}
+          </label>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="text-sm font-medium mb-2">Q4. 구조물의 내구연한 설계는?</p>
+        <div class="space-y-2">
+          ${OPTIONS.durability.map(o => `<label class="flex items-center p-3 border rounded-lg cursor-pointer has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500">
+            <input type="radio" name="q-durability" value="${o}" ${formData.durability===o?'checked':''} class="mr-2">${o}
+          </label>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="text-sm font-medium mb-2">Q5. 타설 1회당 예상 물량은?</p>
+        <div class="space-y-2">
+          ${['150m³ 미만','150~300m³','300m³ 이상'].map(o => `<label class="flex items-center p-3 border rounded-lg cursor-pointer has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500">
+            <input type="radio" name="q-volume" value="${o}" ${formData.volume_range===o?'checked':''} class="mr-2">${o}
+          </label>`).join('')}
+        </div>
+      </div>
+
+      ${isHighStrength ? `<div class="card bg-blue-50 border-blue-200">
+        <p class="text-sm font-medium">Q6. 고강도 콘크리트 (자동 감지)</p>
+        <p class="text-sm text-blue-600 mt-1">✅ 설계기준강도 ${formData.design_strength}MPa → 고강도 콘크리트에 해당합니다</p>
+      </div>` : ''}
+
+      ${showMass ? `<div class="card">
+        <p class="text-sm font-medium mb-2">Q7. 매스 콘크리트에 해당합니까?</p>
+        <div class="flex gap-3">
+          ${['예','아니오','모름'].map(o => `<label class="flex-1 p-3 border rounded-lg cursor-pointer text-center has-[:checked]:bg-primary-50 has-[:checked]:border-primary-500 text-sm">
+            <input type="radio" name="q-mass" value="${o}" ${(formData.is_mass_concrete===true&&o==='예')||(formData.is_mass_concrete===false&&o==='아니오')?'checked':''} class="mr-1">${o}
+          </label>`).join('')}
+        </div>
+      </div>` : ''}
+
+      <div class="card bg-blue-50 border-blue-200">
+        <p class="text-sm font-medium">Q8. 한중/서중 콘크리트 (자동 판단)</p>
+        <p class="text-sm text-blue-600 mt-1">시료채취일(${formData.sample_date}) 기준: <strong>${autoHotCold === '해당없음' ? '해당없음' : autoHotCold + ' 콘크리트'}</strong></p>
+        ${autoHotCold !== '해당없음' ? `<label class="flex items-center mt-2 text-sm"><input type="checkbox" name="q-hotcold-confirm" checked class="mr-2">맞습니다</label>` : ''}
+      </div>
+    </div>`;
+}
+
+function collectStep2() {
+  formData.test_purpose = document.querySelector('input[name="q-purpose"]:checked')?.value || '품질시험';
+  formData.spec = document.querySelector('input[name="q-spec"]:checked')?.value || '모름';
+  formData.environment = Array.from(document.querySelectorAll('input[name="q-env"]:checked')).map(c => c.value);
+  formData.durability = document.querySelector('input[name="q-durability"]:checked')?.value || '모름';
+  formData.volume_range = document.querySelector('input[name="q-volume"]:checked')?.value;
+  const massVal = document.querySelector('input[name="q-mass"]:checked')?.value;
+  formData.is_mass_concrete = massVal === '예' ? true : massVal === '아니오' ? false : null;
+
+  const sampleMonth = formData.sample_date ? new Date(formData.sample_date).getMonth()+1 : new Date().getMonth()+1;
+  formData.is_hot_cold = (sampleMonth>=11||sampleMonth<=3) ? '한중' : (sampleMonth>=6&&sampleMonth<=8) ? '서중' : '해당없음';
+  const confirm = document.querySelector('input[name="q-hotcold-confirm"]');
+  if (confirm && !confirm.checked) formData.is_hot_cold = '해당없음';
+}
+
+function runRecommendation() {
+  collectStep2();
+  const items = DB.get('testItems');
+  const recs = [];
+  const added = new Set();
+  const vol = formData.expected_volume || 150;
+  const isSuperv = formData.test_purpose === '감리 입회시험';
+  const mult = (isSuperv ? 1.5 : 1) * (formData.durability === '장기(200년)' ? 1.5 : 1);
+  const calcQ = (v, m) => Math.max(1, Math.ceil(Math.ceil(v/150) * m));
+  const isPave = formData.concrete_type === '포장 콘크리트' || formData.pour_location === '도로/포장';
+
+  const add = (name, qty, reason, mand) => {
+    if (added.has(name)) return;
+    const it = items.find(i => i.name === name);
+    if (!it) return;
+    added.add(name);
+    recs.push({ test_item_id: it.id, name: it.name, ks: it.ks, quantity: qty, reason, is_mandatory: mand, price: it.price });
+  };
+
+  add('슬럼프 시험', calcQ(vol,mult), '기본 필수 (KS F 4009)', true);
+  add('공기량 시험', calcQ(vol,mult), '기본 필수', true);
+  if (isPave) add('휨강도 시험', calcQ(vol,mult), '포장 콘크리트 → 휨강도 적용', true);
+  else add('압축강도 시험', calcQ(vol,mult), '기본 필수', true);
+
+  if ((formData.environment||[]).includes('동결융해')) add('동결융해 저항성 시험', Math.max(1,Math.ceil(mult)), '동결융해 환경', true);
+  if ((formData.environment||[]).includes('해수·염분')) add('염화물 함유량 시험', calcQ(vol,mult), '해수/염분 환경 → 필수', true);
+  if ((formData.environment||[]).includes('화학물질')||(formData.environment||[]).includes('수밀성 요구')) add('투수 시험', Math.max(1,Math.ceil(mult)), '수밀성/화학물질 환경', true);
+  if (formData.durability === '장기(200년)') add('염화물 함유량 시험', calcQ(vol,mult), '장기 내구연한 → 염화물 추가', true);
+  if (formData.design_strength >= 40) add('단위수량 시험', Math.max(1,Math.ceil(mult)), '고강도(fck≥40) → 단위수량', true);
+  if (formData.is_mass_concrete) add('콘크리트 온도 측정', Math.max(2,Math.ceil(2*mult)), '매스 콘크리트 → 온도 필수', true);
+  if (formData.is_hot_cold === '한중' || formData.is_hot_cold === '서중') add('콘크리트 온도 측정', Math.max(2,Math.ceil(2*mult)), `${formData.is_hot_cold} 콘크리트 → 온도 필수`, true);
+
+  recommendedItems = recs;
+}
+
+function renderStep3(el) {
+  if (!recommendedItems.length) runRecommendation();
+  const allItems = DB.get('testItems');
+  const addedIds = new Set(recommendedItems.map(r => r.test_item_id));
+  const available = allItems.filter(i => !addedIds.has(i.id));
+
+  let total = recommendedItems.reduce((s,r) => s + r.quantity * r.price, 0);
+
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card bg-primary-50 border-primary-200">
+        <p class="text-sm font-medium text-primary-800">🤖 AI 추천 결과</p>
+        <p class="text-xs text-primary-600 mt-1">입력하신 조건에 맞는 시험항목과 수량을 추천합니다. 수량을 조정하거나 항목을 추가/삭제할 수 있습니다.</p>
+      </div>
+
+      <div id="rec-items" class="space-y-3">
+        ${recommendedItems.map((r, i) => `
+          <div class="card">
+            <div class="flex justify-between items-start">
+              <div class="flex-1">
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-semibold">${r.name}</p>
+                  ${r.is_mandatory ? '<span class="text-xs bg-red-100 text-red-600 px-1.5 rounded">필수</span>' : ''}
+                </div>
+                <p class="text-xs text-gray-400">${r.ks}</p>
+                <p class="text-xs text-gray-500 mt-1">${r.reason}</p>
+              </div>
+              ${!r.is_mandatory ? `<button onclick="removeRecItem(${i})" class="text-gray-400 hover:text-red-500 p-1"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>` : ''}
+            </div>
+            <div class="flex items-center justify-between mt-3 pt-3 border-t">
+              <div class="flex items-center gap-2">
+                <button onclick="changeQty(${i},-1)" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200">−</button>
+                <span class="w-8 text-center font-semibold" id="qty-${i}">${r.quantity}</span>
+                <button onclick="changeQty(${i},1)" class="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 hover:bg-gray-200">+</button>
+                <span class="text-xs text-gray-400">회/조</span>
+              </div>
+              <p class="text-sm font-medium text-primary-600" id="cost-${i}">${(r.quantity*r.price).toLocaleString()}원</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      ${available.length ? `
+      <div class="card">
+        <p class="text-sm font-medium mb-2">+ 시험항목 추가</p>
+        <select id="add-item-select" class="input-field">
+          <option value="">항목을 선택하세요</option>
+          ${available.map(i => `<option value="${i.id}">${i.name} (${i.ks})</option>`).join('')}
+        </select>
+        <button onclick="addRecItem()" class="mt-2 w-full py-2 border border-primary-300 text-primary-600 rounded-lg text-sm font-medium hover:bg-primary-50">추가</button>
+      </div>` : ''}
+
+      <div class="card bg-gray-50">
+        <div class="flex justify-between items-center">
+          <span class="font-semibold">예상 총 비용</span>
+          <span class="text-lg font-bold text-primary-600" id="total-cost">${total.toLocaleString()}원</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function changeQty(idx, delta) {
+  const item = recommendedItems[idx];
+  item.quantity = Math.max(1, item.quantity + delta);
+  document.getElementById(`qty-${idx}`).textContent = item.quantity;
+  document.getElementById(`cost-${idx}`).textContent = (item.quantity * item.price).toLocaleString() + '원';
+  document.getElementById('total-cost').textContent = recommendedItems.reduce((s,r) => s + r.quantity*r.price, 0).toLocaleString() + '원';
+}
+
+function removeRecItem(idx) {
+  if (recommendedItems[idx].is_mandatory) { showToast('필수 시험항목은 삭제할 수 없습니다', 'error'); return; }
+  recommendedItems.splice(idx, 1);
+  renderStep3(document.getElementById('step-content'));
+}
+
+function addRecItem() {
+  const sel = document.getElementById('add-item-select');
+  const id = Number(sel.value);
+  if (!id) return;
+  const item = DB.get('testItems').find(i => i.id === id);
+  recommendedItems.push({ test_item_id: item.id, name: item.name, ks: item.ks, quantity: 1, reason: '사용자 추가', is_mandatory: false, price: item.price });
+  renderStep3(document.getElementById('step-content'));
+}
+
+function renderStep4(el) {
+  const fd = formData;
+  const totalCost = recommendedItems.reduce((s,r) => s + r.quantity*r.price, 0);
+
+  el.innerHTML = `
+    <div class="space-y-4">
+      <div class="card">
+        <h3 class="font-semibold mb-3">📋 의뢰 요약</h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">공사명</span><span class="font-medium">${fd.project_name}</span></div>
+          <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">시료명</span><span class="font-medium">${fd.sample_name}</span></div>
+          <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">콘크리트</span><span class="font-medium">${fd.concrete_type} / ${fd.design_strength}MPa</span></div>
+          <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">슬럼프</span><span class="font-medium">${fd.slump}mm</span></div>
+          <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">타설 부위</span><span class="font-medium">${fd.pour_location}</span></div>
+          <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">시험 항목</span><span class="font-medium">${recommendedItems.length}종</span></div>
+          <div class="flex justify-between py-1"><span class="text-gray-500">예상 비용</span><span class="font-bold text-primary-600">${totalCost.toLocaleString()}원</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-semibold mb-3">🧪 시험 항목</h3>
+        <div class="space-y-1">
+          ${recommendedItems.map(r => `<div class="flex justify-between text-sm py-1"><span>${r.name}</span><span class="text-gray-500">${r.quantity}회</span></div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-semibold mb-3">✍️ 신청인 서명 *</h3>
+        <p class="text-xs text-gray-500 mb-2">아래 영역에 서명해주세요 (서명 공란 시 접수 불가)</p>
+        <canvas id="sig-applicant" class="sig-canvas" width="320" height="120"></canvas>
+        <button onclick="clearSig('sig-applicant')" class="text-xs text-gray-400 mt-1">서명 초기화</button>
+      </div>
+
+      <div class="card">
+        <h3 class="font-semibold mb-3">✍️ 시료채취자 서명 *</h3>
+        <canvas id="sig-collector" class="sig-canvas" width="320" height="120"></canvas>
+        <button onclick="clearSig('sig-collector')" class="text-xs text-gray-400 mt-1">서명 초기화</button>
+      </div>
+
+      ${fd.sample_witness_name ? `<div class="card">
+        <h3 class="font-semibold mb-3">✍️ 입회자(참관자) 서명</h3>
+        <canvas id="sig-witness" class="sig-canvas" width="320" height="120"></canvas>
+        <button onclick="clearSig('sig-witness')" class="text-xs text-gray-400 mt-1">서명 초기화</button>
+      </div>` : ''}
+
+      <div class="warning-banner warn">
+        ⚠️ 시험완료 후 성적서 분할발급 불가, 발급 후 시료명·업체명·대표자·주소 등 변경 및 취소 불가
+      </div>
+    </div>`;
+
+  // 서명 캔버스 초기화
+  setTimeout(() => {
+    initSignature('sig-applicant');
+    initSignature('sig-collector');
+    if (fd.sample_witness_name) initSignature('sig-witness');
+  }, 100);
+}
+
+// 서명 캔버스
+const sigData = {};
+function initSignature(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+
+  canvas.addEventListener('pointerdown', e => { drawing = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+  canvas.addEventListener('pointermove', e => { if (!drawing) return; ctx.lineTo(e.offsetX, e.offsetY); ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 2; ctx.stroke(); });
+  canvas.addEventListener('pointerup', () => { drawing = false; canvas.classList.add('signed'); sigData[canvasId] = canvas.toDataURL(); });
+  canvas.addEventListener('pointerleave', () => { drawing = false; });
+}
+
+function clearSig(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  canvas.classList.remove('signed');
+  delete sigData[canvasId];
+}
+
+function nextStep() {
+  if (currentStep === 0) { if (!validateStep1()) return; }
+  if (currentStep === 1) { collectStep2(); runRecommendation(); }
+  if (currentStep === 3) { submitRequest(); return; }
+  currentStep = Math.min(3, currentStep + 1);
+  renderStep();
+}
+
+function prevStep() {
+  if (currentStep === 0) return;
+  if (currentStep === 1) collectStep1(); // 뒤로 갈 때도 데이터 보존
+  currentStep--;
+  renderStep();
+}
+
+function saveDraft() {
+  if (currentStep === 0) collectStep1();
+  if (currentStep === 1) collectStep2();
+  const requests = DB.get('requests');
+  if (formData._id) {
+    const idx = requests.findIndex(r => r.id === formData._id);
+    if (idx >= 0) { Object.assign(requests[idx], formData, { test_items: recommendedItems, updated_at: new Date().toISOString() }); }
+  } else {
+    formData._id = genId();
+    requests.push({
+      id: formData._id, ...formData,
+      requester_id: currentUser.id, status: 'DRAFT',
+      test_items: recommendedItems,
+      history: [{ to_status: 'DRAFT', created_at: new Date().toISOString(), comment: '임시저장' }],
+      results: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString()
+    });
+  }
+  DB.set('requests', requests);
+  showToast('임시저장되었습니다');
+}
+
+function submitRequest() {
+  if (!sigData['sig-applicant']) { showToast('신청인 서명이 필요합니다', 'error'); return; }
+  if (!sigData['sig-collector']) { showToast('시료채취자 서명이 필요합니다', 'error'); return; }
+  if (formData.sample_witness_name && formData.test_purpose === '감리 입회시험' && !sigData['sig-witness']) {
+    showToast('감리 입회시험은 입회자 서명이 필수입니다', 'error'); return;
+  }
+
+  formData.applicant_signature = sigData['sig-applicant'];
+  formData.sample_collector_signature = sigData['sig-collector'];
+  formData.sample_witness_signature = sigData['sig-witness'] || null;
+
+  const requests = DB.get('requests');
+  const now = new Date().toISOString();
+
+  if (formData._id) {
+    const idx = requests.findIndex(r => r.id === formData._id);
+    if (idx >= 0) {
+      Object.assign(requests[idx], formData, {
+        status: 'SUBMITTED', test_items: recommendedItems, updated_at: now
+      });
+      requests[idx].history.push({ to_status: 'SUBMITTED', created_at: now, comment: '의뢰 제출' });
+    }
+  } else {
+    const id = genId();
+    requests.push({
+      id, ...formData, requester_id: currentUser.id, status: 'SUBMITTED',
+      test_items: recommendedItems,
+      history: [
+        { to_status: 'DRAFT', created_at: now, comment: '작성' },
+        { to_status: 'SUBMITTED', created_at: now, comment: '의뢰 제출' }
+      ],
+      results: [], created_at: now, updated_at: now
+    });
+  }
+  DB.set('requests', requests);
+
+  addNotification(currentUser.id, '의뢰가 접수되었습니다', `${formData.project_name} 의뢰가 성공적으로 접수되었습니다.`);
+  // 시험원에게도 알림
+  const testers = DB.get('users').filter(u => ['tester','test_admin'].includes(u.role));
+  testers.forEach(t => addNotification(t.id, '새 의뢰 접수', `${formData.company_name} - ${formData.project_name} 의뢰가 접수되었습니다.`));
+
+  showToast('의뢰가 성공적으로 접수되었습니다! 🎉');
+  showPage('page-home');
+}
+
+function confirmLeaveCreate() {
+  if (confirm('작성 중인 내용이 있습니다. 나가시겠습니까?\n임시저장 버튼으로 저장할 수 있습니다.')) {
+    showPage('page-home');
+  }
+}
+
+function editRequest(id) {
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === id);
+  if (!r) return;
+  formData = { ...r, _id: r.id };
+  recommendedItems = r.test_items || [];
+  currentStep = 0;
+  showPage('page-create');
+  renderStep();
+}
+
+function cancelRequest(id) {
+  if (!confirm('정말 이 의뢰를 취소하시겠습니까?')) return;
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === id);
+  if (r) {
+    r.status = 'CANCELLED';
+    r.history.push({ to_status: 'CANCELLED', created_at: new Date().toISOString(), comment: '의뢰자 취소' });
+    DB.set('requests', all);
+    showToast('의뢰가 취소되었습니다');
+    showPage('page-list');
+  }
+}
+
+// ═══════════════════════════════════════════
+//  시험원 검토
+// ═══════════════════════════════════════════
+function showReview(id) {
+  currentDetailId = id;
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === id);
+
+  document.getElementById('review-content').innerHTML = `
+    <div class="card"><h3 class="font-semibold mb-2">의뢰 정보</h3>
+      <p class="text-sm">${r.company_name} · ${r.project_name}</p>
+      <p class="text-sm text-gray-500">${r.sample_name} · ${r.concrete_type} ${r.design_strength}MPa</p>
+    </div>
+    <div class="card"><h3 class="font-semibold mb-2">시험 항목</h3>
+      ${(r.test_items||[]).map(t => `<div class="flex justify-between text-sm py-1"><span>${t.name}</span><span>${t.quantity}회</span></div>`).join('')}
+    </div>
+    <div><label class="input-label">검토 의견</label><textarea id="review-comment" class="input-field" rows="3" placeholder="승인 또는 보완요청 사유를 입력하세요"></textarea></div>`;
+  showPage('page-review');
+}
+
+function doReview(action) {
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === currentDetailId);
+  if (!r) return;
+  const comment = document.getElementById('review-comment').value;
+  const now = new Date().toISOString();
+
+  if (action === 'approve') {
+    r.status = 'APPROVED';
+    r.assigned_to = currentUser.id;
+    r.history.push({ to_status: 'APPROVED', created_at: now, comment: comment || '승인' });
+    addNotification(r.requester_id, '의뢰 승인', `${r.project_name} 의뢰가 승인되었습니다.`);
+    showToast('의뢰가 승인되었습니다');
+  } else {
+    r.status = 'REVISION_REQUESTED';
+    r.history.push({ to_status: 'REVISION_REQUESTED', created_at: now, comment: comment || '보완 요청' });
+    addNotification(r.requester_id, '보완 요청', `${r.project_name} 의뢰에 보완 요청이 있습니다: ${comment}`);
+    showToast('보완요청을 전송했습니다');
+  }
+  DB.set('requests', all);
+  showPage('page-list');
+}
+
+// ═══════════════════════════════════════════
+//  시험 결과 입력
+// ═══════════════════════════════════════════
+function showResultsInput(id) {
+  currentDetailId = id;
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === id);
+  const items = r.test_items || [];
+
+  document.getElementById('results-content').innerHTML = `
+    <div class="card bg-blue-50 border-blue-200 mb-4">
+      <p class="text-sm font-medium text-blue-800">${r.project_name} · ${r.sample_name}</p>
+    </div>
+    ${items.map((t, i) => `
+      <div class="card">
+        <h3 class="font-semibold text-sm mb-3">${t.name}</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="input-label">결과값 *</label><input id="res-val-${i}" type="number" step="0.01" class="input-field" placeholder="결과값"></div>
+          <div><label class="input-label">단위</label><input id="res-unit-${i}" class="input-field" value="${t.name.includes('강도')?'MPa':t.name.includes('슬럼프')?'mm':t.name.includes('공기량')?'%':t.name.includes('온도')?'°C':t.name.includes('염화물')?'kg/m³':''}" placeholder="단위"></div>
+          ${t.name.includes('강도') ? `<div><label class="input-label">재령(일)</label><input id="res-cure-${i}" type="number" class="input-field" value="28"></div>` : ''}
+          <div><label class="input-label">판정 *</label>
+            <select id="res-judge-${i}" class="input-field"><option value="pass">적합</option><option value="fail">부적합</option></select>
+          </div>
+        </div>
+      </div>
+    `).join('')}`;
+  showPage('page-results');
+}
+
+function submitResults() {
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === currentDetailId);
+  if (!r) return;
+  const items = r.test_items || [];
+  const results = [];
+
+  for (let i = 0; i < items.length; i++) {
+    const val = document.getElementById(`res-val-${i}`)?.value;
+    if (!val) { showToast(`${items[i].name}의 결과값을 입력하세요`, 'error'); return; }
+    results.push({
+      item_name: items[i].name,
+      result_value: Number(val),
+      result_unit: document.getElementById(`res-unit-${i}`)?.value || '',
+      curing_days: Number(document.getElementById(`res-cure-${i}`)?.value) || null,
+      judgement: document.getElementById(`res-judge-${i}`)?.value || 'pass',
+      tested_at: new Date().toISOString()
+    });
+  }
+
+  r.results = results;
+  r.status = 'COMPLETED';
+  r.history.push({ to_status: 'TESTING', created_at: new Date().toISOString(), comment: '시험 수행' });
+  r.history.push({ to_status: 'COMPLETED', created_at: new Date().toISOString(), comment: '시험 완료' });
+  DB.set('requests', all);
+
+  addNotification(r.requester_id, '시험 완료', `${r.project_name} 시험이 완료되었습니다.`);
+  showToast('시험 결과가 저장되었습니다');
+  viewRequestDetail(currentDetailId);
+}
+
+function issueReport(id) {
+  const all = DB.get('requests');
+  const r = all.find(x => x.id === id);
+  if (!r) return;
+  r.status = 'REPORT_ISSUED';
+  r.report_number = `RPT-${new Date().getFullYear()}-${String(id).padStart(5,'0')}`;
+  r.history.push({ to_status: 'REPORT_ISSUED', created_at: new Date().toISOString(), comment: `성적서 발행 (${r.report_number})` });
+  DB.set('requests', all);
+  addNotification(r.requester_id, '성적서 발행', `${r.project_name} 성적서가 발행되었습니다. (${r.report_number})`);
+  showToast(`성적서가 발행되었습니다 (${r.report_number})`);
+  viewRequestDetail(id);
+}
+
+// ═══════════════════════════════════════════
+//  관리자 대시보드
+// ═══════════════════════════════════════════
+function renderAdmin() {
+  const all = DB.get('requests') || [];
+  const todayStr = today();
+  const todayNew = all.filter(r => r.created_at?.startsWith(todayStr)).length;
+  const reviewing = all.filter(r => ['SUBMITTED','REVIEWING'].includes(r.status)).length;
+  const testing = all.filter(r => ['APPROVED','SAMPLE_RECEIVED','TESTING'].includes(r.status)).length;
+  const completed = all.filter(r => r.status === 'COMPLETED').length;
+  const issued = all.filter(r => r.status === 'REPORT_ISSUED').length;
+
+  // 업체별 통계
+  const byCompany = {};
+  all.forEach(r => { const c = r.company_name || '미입력'; byCompany[c] = (byCompany[c]||0) + 1; });
+
+  // 시험항목별 통계
+  const byItem = {};
+  all.forEach(r => (r.test_items||[]).forEach(t => { byItem[t.name] = (byItem[t.name]||0) + t.quantity; }));
+
+  document.getElementById('admin-content').innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      <div class="card text-center"><p class="text-3xl font-bold text-blue-600">${todayNew}</p><p class="text-xs text-gray-500">오늘 접수</p></div>
+      <div class="card text-center"><p class="text-3xl font-bold text-yellow-600">${reviewing}</p><p class="text-xs text-gray-500">검토 대기</p></div>
+      <div class="card text-center"><p class="text-3xl font-bold text-purple-600">${testing}</p><p class="text-xs text-gray-500">시험 진행</p></div>
+      <div class="card text-center"><p class="text-3xl font-bold text-green-600">${completed + issued}</p><p class="text-xs text-gray-500">완료/발행</p></div>
+    </div>
+
+    <div class="card">
+      <h3 class="font-semibold mb-3">📊 전체 현황</h3>
+      <div class="space-y-2">
+        ${Object.entries(STATUS_MAP).map(([k,v]) => {
+          const cnt = all.filter(r => r.status === k).length;
+          const pct = all.length ? Math.round(cnt/all.length*100) : 0;
+          return cnt ? `<div class="flex items-center gap-2"><span class="status-badge ${v.color} w-20 text-center">${v.label}</span><div class="flex-1 bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full bg-primary-400" style="width:${pct}%"></div></div><span class="text-xs text-gray-500 w-8 text-right">${cnt}</span></div>` : '';
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="font-semibold mb-3">🏢 업체별 의뢰</h3>
+      ${Object.entries(byCompany).sort((a,b) => b[1]-a[1]).map(([name,cnt]) =>
+        `<div class="flex justify-between text-sm py-1.5 border-b border-gray-50"><span>${name}</span><span class="font-medium">${cnt}건</span></div>`
+      ).join('') || '<p class="text-sm text-gray-400">데이터 없음</p>'}
+    </div>
+
+    <div class="card">
+      <h3 class="font-semibold mb-3">🧪 시험항목별 수행 현황</h3>
+      ${Object.entries(byItem).sort((a,b) => b[1]-a[1]).map(([name,cnt]) =>
+        `<div class="flex justify-between text-sm py-1.5 border-b border-gray-50"><span>${name}</span><span class="font-medium">${cnt}회</span></div>`
+      ).join('') || '<p class="text-sm text-gray-400">데이터 없음</p>'}
+    </div>
+
+    <div class="card">
+      <h3 class="font-semibold mb-3">👥 사용자 관리</h3>
+      ${DB.get('users').map(u => `<div class="flex justify-between items-center text-sm py-2 border-b border-gray-50">
+        <div><p class="font-medium">${u.name}</p><p class="text-xs text-gray-400">${u.email} · ${u.role}</p></div>
+        <span class="text-xs ${u.is_active?'text-green-600':'text-red-500'}">${u.is_active?'활성':'비활성'}</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+//  알림
+// ═══════════════════════════════════════════
+function addNotification(userId, title, message) {
+  const notifs = DB.get('notifications') || [];
+  notifs.unshift({ id: Date.now(), userId, title, message, read: false, created_at: new Date().toISOString() });
+  DB.set('notifications', notifs.slice(0, 50));
+}
+
+function renderNotifications() {
+  const notifs = (DB.get('notifications') || []).filter(n => n.userId === currentUser.id);
+  // 모두 읽음 처리
+  const all = DB.get('notifications') || [];
+  all.forEach(n => { if (n.userId === currentUser.id) n.read = true; });
+  DB.set('notifications', all);
+
+  document.getElementById('notif-list').innerHTML = notifs.length
+    ? notifs.map(n => `<div class="card"><p class="text-sm font-semibold">${n.title}</p><p class="text-xs text-gray-500 mt-1">${n.message}</p><p class="text-xs text-gray-400 mt-1">${formatDate(n.created_at)}</p></div>`).join('')
+    : '<p class="text-center text-gray-400 py-12">알림이 없습니다</p>';
+}
+
+// ═══════════════════════════════════════════
+//  내 정보
+// ═══════════════════════════════════════════
+function renderProfile() {
+  if (!currentUser) return;
+  const company = DB.get('companies').find(c => c.id === currentUser.company_id);
+  const roleMap = { field_worker:'현장 담당자', company_admin:'고객사 관리자', tester:'시험원', test_admin:'시험원 관리자', sys_admin:'시스템 관리자' };
+
+  document.getElementById('profile-content').innerHTML = `
+    <div class="card text-center">
+      <div class="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-3">
+        <span class="text-2xl font-bold text-primary-600">${currentUser.name[0]}</span>
+      </div>
+      <h3 class="text-lg font-bold">${currentUser.name}</h3>
+      <p class="text-sm text-gray-500">${roleMap[currentUser.role] || currentUser.role}</p>
+    </div>
+    <div class="card space-y-3">
+      <div class="flex justify-between text-sm"><span class="text-gray-500">이메일</span><span>${currentUser.email}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-gray-500">전화번호</span><span>${currentUser.phone || '-'}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-gray-500">소속 업체</span><span>${company?.name || '-'}</span></div>
+      <div class="flex justify-between text-sm"><span class="text-gray-500">업체코드</span><span>${company?.code || '-'}</span></div>
+    </div>
+    <button onclick="doLogout()" class="w-full py-3 text-red-500 font-medium text-sm border border-red-200 rounded-lg hover:bg-red-50">로그아웃</button>`;
+}
+
+// ═══════════════════════════════════════════
+//  자동 로그인 복원
+// ═══════════════════════════════════════════
+const savedUser = DB.get('currentUser');
+if (savedUser) {
+  currentUser = savedUser;
+  showPage('page-home');
+}
+</script>
+</body>
+</html>
